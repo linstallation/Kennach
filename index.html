@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Creditbook - المزامنة الكاملة الاحترافية</title>
+    <style>
+        :root { --primary-blue: #1A73E8; --text-dark: #202124; --text-gray: #5F6368; --credit-red: #C5221F; --credit-green: #137333; --border-color: #E8EAED; --bg-light: #F8F9FA; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #ECEFF1; display: flex; justify-content: center; align-items: center; min-height: 100vh; direction: rtl; }
+        .phone-container { width: 100%; max-width: 412px; height: 100vh; max-height: 850px; background-color: white; box-shadow: 0 10px 25px rgba(0,0,0,0.15); display: flex; flex-direction: column; position: relative; overflow: hidden; border-radius: 12px; }
+        #auth-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px; height: 100%; width: 100%; background-color: white; z-index: 30; position: absolute; top: 0; right: 0; text-align: center; }
+        .auth-logo { font-size: 32px; font-weight: bold; color: var(--primary-blue); margin-bottom: 8px; }
+        .auth-subtitle { font-size: 14px; color: var(--text-gray); margin-bottom: 30px; }
+        .auth-box { width: 100%; display: flex; flex-direction: column; gap: 14px; }
+        .auth-box input { width: 100%; padding: 14px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 15px; outline: none; text-align: center; }
+        .btn-auth { background-color: var(--primary-blue); color: white; border: none; padding: 14px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .toggle-auth-mode { margin-top: 16px; font-size: 13px; color: var(--primary-blue); cursor: pointer; text-decoration: underline; }
+        .screen { display: none; flex-direction: column; height: 100%; width: 100%; }
+        .header { padding: 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); background: white; gap: 8px; }
+        .header-title { font-size: 18px; font-weight: bold; color: var(--text-dark); flex: 1; text-align: center; }
+        .user-profile-bar { padding: 10px 16px; background-color: #E8F0FE; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--primary-blue); font-weight: bold; }
+        .inline-input-bar { padding: 12px 16px; background-color: var(--bg-light); border-bottom: 1px solid var(--border-color); display: flex; gap: 8px; width: 100%; }
+        .inline-input-bar input { flex: 1; min-width: 0; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 8px; outline: none; font-size: 14px; }
+        .btn-inline-add { background-color: var(--primary-blue); color: white; border: none; padding: 0 16px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; white-space: nowrap; }
+        .customer-list { flex: 1; overflow-y: auto; padding: 0 16px; }
+        .customer-item { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--border-color); cursor: pointer; }
+        .customer-right-section { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+        .avatar { width: 40px; height: 40px; border-radius: 8px; background-color: #E8F0FE; color: var(--primary-blue); display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 16px; flex-shrink: 0; }
+        .center-info { text-align: right; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        .cust-name { font-weight: bold; font-size: 15px; color: var(--text-dark); }
+        .cust-time { font-size: 12px; color: var(--text-gray); margin-top: 2px; }
+        .left-balance { text-align: left; display: flex; flex-direction: column; align-items: flex-end; margin-left: 8px; }
+        .amount { font-weight: bold; font-size: 16px; white-space: nowrap; }
+        .amount.give { color: var(--credit-red); }
+        .amount.got { color: var(--credit-green); }
+        .status-label { font-size: 11px; color: var(--text-gray); margin-top: 2px; white-space: nowrap; }
+        .action-icon { background: none; border: none; font-size: 16px; cursor: pointer; padding: 4px; color: var(--text-gray); }
+        .action-icon:hover { color: var(--primary-blue); }
+        .action-icon.delete:hover { color: var(--credit-red); }
+        #details-screen { display: none; position: absolute; top: 0; right: 0; width: 100%; height: 100%; background: white; z-index: 20; flex-direction: column; }
+        .balance-card { background: var(--bg-light); border-bottom: 1px solid var(--border-color); padding: 20px; text-align: center; position: relative; }
+        .balance-card h3 { color: var(--text-gray); font-size: 13px; margin-bottom: 4px; }
+        .balance-card .total-num { font-size: 28px; font-weight: bold; }
+        .ops-container { flex: 1; overflow-y: auto; padding: 0 16px; }
+        .op-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border-color); }
+        .op-actions { display: flex; gap: 4px; margin-right: 8px; }
+        .direct-transaction-form { padding: 14px 16px; border-top: 1px solid var(--border-color); background-color: var(--bg-light); display: flex; flex-direction: column; gap: 10px; width: 100%; }
+        .inputs-row { display: flex; gap: 8px; width: 100%; }
+        .inputs-row input { padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; outline: none; font-size: 14px; min-width: 0; }
+        .input-amount { flex: 1; }
+        .input-note { flex: 2; }
+        .action-buttons-row { display: flex; gap: 10px; width: 100%; }
+        .action-buttons-row button { flex: 1; padding: 12px; border: none; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer; }
+        .btn-direct-got { background-color: #E6F4EA; color: var(--credit-green); border: 1px solid #A3E2B5; }
+        .btn-direct-give { background-color: #FCE8E6; color: var(--credit-red); border: 1px solid #F1B3AE; }
+        .network-status { font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: normal; }
+        .online { background-color: #E6F4EA; color: var(--credit-green); }
+        .offline { background-color: #FCE8E6; color: var(--credit-red); }
+        .btn-logout { background: none; border: none; color: var(--credit-red); font-size: 12px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="phone-container">
+
+    <div id="auth-screen">
+        <div class="auth-logo">Creditbook</div>
+        <div class="auth-subtitle" id="auth-title-text">سجل دخولك برقم الهاتف وكلمة السر</div>
+        
+        <div class="auth-box">
+            <input type="tel" id="login-phone" placeholder="أدخل رقم الهاتف (مثال: 0600000000)">
+            <input type="password" id="login-pass" placeholder="أدخل كلمة السر">
+            <button class="btn-auth" id="btn-main-auth" onclick="handleAuthAction()">تسجيل الدخول</button>
+        </div>
+
+        <div class="toggle-auth-mode" id="toggle-auth-btn" onclick="toggleAuthMode()">ليس لديك حساب؟ إنشاء حساب جديد</div>
+    </div>
+
+    <div class="screen" id="main-screen">
+        <div class="header">
+            <button class="btn-logout" onclick="logoutUser()">تسجيل الخروج</button>
+            <span class="header-title">الزبناء</span>
+            <span id="connection-indicator" class="network-status online">متصل</span>
+        </div>
+
+        <!-- شريط بيانات المستخدم الفعلي المسؤول عن الحساب -->
+        <div class="user-profile-bar">
+            <span id="user-display-phone">👤 الحساب: جاري التحميل...</span>
+            <span style="cursor:pointer;" onclick="showUserStats()">📊 الإحصائيات</span>
+        </div>
+
+        <div class="inline-input-bar">
+            <input type="text" id="direct-cust-name" placeholder="اكتب اسم الزبون الجديد هنا...">
+            <button class="btn-inline-add" onclick="saveNewCustomerDirect()">إضافة</button>
+        </div>
+
+        <div style="padding: 8px 16px;">
+            <input type="text" id="search" style="width:100%; padding:8px 12px; border:1px solid var(--border-color); border-radius:6px; outline:none; font-size:13px;" placeholder="🔍 بحث في القائمة...">
+        </div>
+
+        <div class="customer-list" id="customer-table"></div>
+    </div>
+
+    <div id="details-screen">
+        <div class="header">
+            <button onclick="closeDetails()" style="background:none; border:none; font-size: 22px; cursor:pointer; color:var(--primary-blue);">➔</button>
+            <span class="header-title" id="active-cust-name">اسم الزبون</span>
+            <div id="cust-manage-actions"></div>
+        </div>
+
+        <div class="balance-card">
+            <h3>الرصيد الحالي</h3>
+            <div class="total-num" id="active-cust-balance">0 dh</div>
+        </div>
+
+        <div class="ops-container" id="ops-table"></div>
+
+        <div class="direct-transaction-form">
+            <div class="inputs-row">
+                <input type="number" id="direct-amount" class="input-amount" placeholder="المبلغ بالدرهم" step="any">
+                <input type="text" id="direct-note" class="input-note" placeholder="بيان المعاملة (اختياري)...">
+            </div>
+            <div class="action-buttons-row">
+                <button class="btn-direct-got" onclick="saveDirectTransaction('got')">أخذت منه I GOT</button>
+                <button class="btn-direct-give" onclick="saveDirectTransaction('give')">أعطيته I GAVE</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getDatabase, ref, update, onValue, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyByDQfv5o8P4KNBVLYuKXRl8G2D5iyo_RU",
+        authDomain: "kennash-ea436.firebaseapp.com",
+        databaseURL: "https://kennash-ea436-default-rtdb.firebaseio.com",
+        projectId: "kennash-ea436",
+        storageBucket: "kennash-ea436.firebasestorage.app",
+        messagingSenderId: "510875455393",
+        appId: "1:510875455393:web:fece1df5efb1400e4b45e0",
+        measurementId: "G-0XFY6NP2R2"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    let currentUserUid = null;
+    let customers = [];
+    let currentCustomerId = null;
+    let unsubscribeDatabase = null;
+    let isLoginMode = true;
+
+    function formatAmount(num) {
+        return Number(Number(num).toFixed(2)).toString();
+    }
+
+    const savedUid = localStorage.getItem("creditbook_uid");
+    const savedCredentials = localStorage.getItem("creditbook_credentials");
+
+    if (savedUid) {
+        currentUserUid = savedUid;
+        loadLocalData();
+        showMainScreenDirectly();
+        displayUserPhoneLocally();
+    }
+
+    function showMainScreenDirectly() {
+        document.getElementById("auth-screen").style.display = "none";
+        document.getElementById("main-screen").style.display = "flex";
+    }
+
+    function displayUserPhoneLocally() {
+        if (savedCredentials) {
+            const creds = JSON.parse(savedCredentials);
+            document.getElementById("user-display-phone").innerText = `📱 الحساب: ${creds.phone}`;
+        }
+    }
+
+    function toggleAuthMode() {
+        isLoginMode = !isLoginMode;
+        const titleText = document.getElementById("auth-title-text");
+        const btnText = document.getElementById("btn-main-auth");
+        const toggleBtn = document.getElementById("toggle-auth-btn");
+        if (isLoginMode) {
+            titleText.innerText = "سجل دخولك برقم الهاتف وكلمة السر";
+            btnText.innerText = "تسجيل الدخول";
+            toggleBtn.innerText = "ليس لديك حساب؟ إنشاء حساب جديد";
+        } else {
+            titleText.innerText = "إنشاء حساب جديد وتأمين بياناتك";
+            btnText.innerText = "إنشاء حساب جديد";
+            toggleBtn.innerText = "لديك حساب بالفعل؟ تسجيل الدخول";
+        }
+    }
+
+    async function handleAuthAction() {
+        const phone = document.getElementById("login-phone").value.trim();
+        const pass = document.getElementById("login-pass").value.trim();
+        if (phone.length < 8) return alert("الرجاء إدخال رقم هاتف صحيح");
+        if (pass.length < 6) return alert("كلمة السر يجب أن لا تقل عن 6 أحرف أو أرقام");
+        
+        const fakeEmail = `${phone}@kennash.com`;
+        localStorage.setItem("creditbook_credentials", JSON.stringify({ phone, pass }));
+
+        if (isLoginMode) {
+            try {
+                await signInWithEmailAndPassword(auth, fakeEmail, pass);
+            } catch (error) {
+                console.error(error);
+                alert("فشل تسجيل الدخول: تأكد من البيانات أو قم بإنشاء حساب جديد.");
+            }
+        } else {
+            try {
+                await createUserWithEmailAndPassword(auth, fakeEmail, pass);
+                alert("تم إنشاء حسابك الجديد بنجاح!");
+            } catch (error) {
+                console.error(error);
+                alert("فشل إنشاء الحساب: قد يكون هذا الرقم مسجلاً بالفعل.");
+            }
+        }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+        if (user) {
+            currentUserUid = user.uid;
+            localStorage.setItem("creditbook_uid", user.uid);
+            
+            // استخراج رقم الهاتف وعرضه من الإيميل الافتراضي لفايربيز في حال عدم وجود لوكال ستورج
+            const extractedPhone = user.email.split('@')[0];
+            document.getElementById("user-display-phone").innerText = `📱 الحساب: ${extractedPhone}`;
+            if(!localStorage.getItem("creditbook_credentials")) {
+                localStorage.setItem("creditbook_credentials", JSON.stringify({ phone: extractedPhone, pass: "******" }));
+            }
+
+            showMainScreenDirectly();
+            syncLocalDataToFirebase();
+            listenToUserDatabase();
+        } else {
+            if (!navigator.onLine && savedUid) {
+                currentUserUid = savedUid;
+                loadLocalData();
+                displayUserPhoneLocally();
+                showMainScreenDirectly();
+                return;
+            }
+            currentUserUid = null;
+            localStorage.removeItem("creditbook_uid");
+            localStorage.removeItem("creditbook_credentials");
+            document.getElementById("auth-screen").style.display = "flex";
+            document.getElementById("main-screen").style.display = "none";
+            document.getElementById("details-screen").style.display = "none";
+            if (unsubscribeDatabase) unsubscribeDatabase();
+        }
+    });
+
+    function logoutUser() {
+        if (confirm("هل تريد تسجيل الخروج؟")) {
+            signOut(auth);
+            localStorage.removeItem("creditbook_uid");
+            localStorage.removeItem("creditbook_credentials");
+            document.getElementById("login-phone").value = "";
+            document.getElementById("login-pass").value = "";
+        }
+    }
+
+    function loadLocalData() {
+        if (!currentUserUid) return;
+        const localData = localStorage.getItem(`creditbook_data_${currentUserUid}`);
+        if (localData) {
+            customers = JSON.parse(localData);
+            sortCustomersAndRender();
+        }
+    }
+
+    function listenToUserDatabase() {
+        if (!currentUserUid || !navigator.onLine) return;
+        const userCustomersRef = ref(db, `users_data/${currentUserUid}/customers`);
+        unsubscribeDatabase = onValue(userCustomersRef, (snapshot) => {
+            const serverData = snapshot.val();
+            if (serverData) {
+                let serverCustomers = [];
+                Object.keys(serverData).forEach((key) => {
+                    let operations = [];
+                    if (serverData[key].ops) {
+                        operations = Object.keys(serverData[key].ops).map(opKey => {
+                            return { opId: opKey, ...serverData[key].ops[opKey] };
+                        });
+                    }
+                    serverCustomers.push({ id: key, ...serverData[key], ops: operations });
+                });
+                customers = serverCustomers;
+                saveAndRefreshUI();
+            }
+        });
+    }
+
+    function saveAndRefreshUI() {
+        if (currentUserUid) {
+            localStorage.setItem(`creditbook_data_${currentUserUid}`, JSON.stringify(customers));
+        }
+        sortCustomersAndRender();
+        if (currentCustomerId) {
+            const cust = customers.find(c => c.id === currentCustomerId);
+            if (cust) refreshOpsView(cust);
+        }
+    }
+
+    function sortCustomersAndRender() {
+        customers.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        renderCustomerTable();
+    }
+
+    function syncLocalDataToFirebase() {
+        if (!currentUserUid || !navigator.onLine) return;
+        const localData = localStorage.getItem(`creditbook_data_${currentUserUid}`);
+        if (!localData) return;
+        const localCustomers = JSON.parse(localData);
+        
+        const cleanedDataForServer = {};
+        localCustomers.forEach(cust => {
+            const opsObject = {};
+            if (cust.ops && cust.ops.length > 0) {
+                cust.ops.forEach(op => {
+                    opsObject[op.opId] = { date: op.date, type: op.type, amount: op.amount, note: op.note };
+                });
+            }
+            cleanedDataForServer[cust.id] = {
+                name: cust.name, balance: cust.balance, time: cust.time, timestamp: cust.timestamp, ops: opsObject
+            };
+        });
+        
+        set(ref(db, `users_data/${currentUserUid}/customers`), cleanedDataForServer)
+            .then(() => console.log("تمت المزامنة الشاملة بنجاح!"))
+            .catch(err => console.error("خطأ أثناء المزامنة:", err));
+    }
+
+    function renderCustomerTable() {
+        const table = document.getElementById("customer-table");
+        table.innerHTML = "";
+        if (customers.length === 0) {
+            table.innerHTML = `<div style="text-align:center; padding:50px; color:var(--text-gray); font-size:14px;">لا يوجد زبناء مضافين حالياً.</div>`;
+            return;
+        }
+        customers.forEach(cust => {
+            const isGive = cust.balance < 0;
+            const absAmount = formatAmount(Math.abs(cust.balance));
+            const colorClass = isGive ? "give" : "got";
+            const statusText = isGive ? "عليك إرجاعها" : "تطلبها منه";
+            const row = document.createElement("div");
+            row.className = "customer-item";
+            row.onclick = () => openDetails(cust.id);
+            row.innerHTML = `
+                <div class="customer-right-section">
+                    <div class="avatar">${cust.name.charAt(0).toUpperCase()}</div>
+                    <div class="center-info">
+                        <div class="cust-name">${cust.name}</div>
+                        <div class="cust-time">${cust.time}</div>
+                    </div>
+                </div>
+                <div class="left-balance">
+                    <div class="amount ${colorClass}">${absAmount} درهم</div>
+                    <div class="status-label">${statusText}</div>
+                </div>
+            `;
+            table.appendChild(row);
+        });
+    }
+
+    function saveNewCustomerDirect() {
+        if (!currentUserUid) return;
+        const nameInput = document.getElementById("direct-cust-name");
+        const name = nameInput.value.trim();
+        if (!name) return alert("اكتب اسم الزبون أولاً!");
+        
+        const localUniqueId = "cust_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+        const newCustData = { id: localUniqueId, name: name, time: "الآن", balance: 0.0, timestamp: Date.now(), ops: [] };
+        
+        customers.unshift(newCustData);
+        nameInput.value = "";
+        saveAndRefreshUI();
+        if (navigator.onLine) syncLocalDataToFirebase();
+    }
+
+    function openDetails(id) {
+        currentCustomerId = id;
+        const cust = customers.find(c => c.id === id);
+        if (!cust) return;
+        
+        document.getElementById("active-cust-name").innerText = cust.name;
+        document.getElementById("details-screen").style.display = "flex";
+        
+        const manageContainer = document.getElementById("cust-manage-actions");
+        manageContainer.innerHTML = `
+            <button class="action-icon" onclick="editCustomerName('${cust.id}')" title="تعديل الاسم">✏️</button>
+            <button class="action-icon delete" onclick="deleteCustomer('${cust.id}')" title="حذف الزبون كاملًا">🗑️</button>
+        `;
+        refreshOpsView(cust);
+    }
+
+    function closeDetails() {
+        document.getElementById("details-screen").style.display = "none";
+        currentCustomerId = null;
+        sortCustomersAndRender();
+    }
+
+    function refreshOpsView(cust) {
+        const balanceDiv = document.getElementById("active-cust-balance");
+        const opsTable = document.getElementById("ops-table");
+        const isGive = cust.balance < 0;
+        
+        balanceDiv.innerText = `${formatAmount(Math.abs(cust.balance))} درهم`;
+        balanceDiv.style.color = isGive ? "var(--credit-red)" : "var(--credit-green)";
+        opsTable.innerHTML = "";
+        
+        if (!cust.ops || cust.ops.length === 0) {
+            opsTable.innerHTML = `<div style="text-align:center; padding:30px; color:var(--text-gray); font-size:13px;">لا توجد معاملات بعد لهذه القائمة.</div>`;
+            return;
+        }
+        
+        const sortedOps = [...cust.ops].reverse();
+        sortedOps.forEach(op => {
+            const opColor = op.type === "give" ? "var(--credit-red)" : "var(--credit-green)";
+            const label = op.type === "give" ? "أعطيته I GAVE" : "أخذت منه I GOT";
+            
+            const opRow = document.createElement("div");
+            opRow.className = "op-row";
+            opRow.innerHTML = `
+                <div style="text-align: right; flex: 1;">
+                    <div style="font-weight: bold; font-size: 14px;">${op.date}</div>
+                    <div style="font-size: 12px; color: var(--text-gray); margin-top:2px;">📝 ${op.note || 'بدون بيان'}</div>
+                </div>
+                <div style="text-align: left; display: flex; align-items: center; gap: 8px;">
+                    <div>
+                        <div style="font-weight: bold; color: ${opColor}; font-size: 15px;">${formatAmount(op.amount)} درهم</div>
+                        <div style="font-size: 11px; color: var(--text-gray);">${label}</div>
+                    </div>
+                    <div class="op-actions">
+                        <button class="action-icon" onclick="editTransaction('${cust.id}', '${op.opId}')">✏️</button>
+                        <button class="action-icon delete" onclick="deleteTransaction('${cust.id}', '${op.opId}')">🗑️</button>
+                    </div>
+                </div>
+            `;
+            opsTable.appendChild(opRow);
+        });
+    }
+
+    function saveDirectTransaction(type) {
+        if (!currentUserUid) return;
+        const amountInput = document.getElementById("direct-amount");
+        const noteInput = document.getElementById("direct-note");
+        const amount = parseFloat(amountInput.value);
+        const note = noteInput.value.trim();
+
+        if (isNaN(amount) || amount <= 0) return alert("أدخل مبلغ المعاملة!");
+        const cust = customers.find(c => c.id === currentCustomerId);
+        if (!cust) return;
+
+        let newBalance = cust.balance;
+        if (type === 'give') { newBalance -= amount; } else { newBalance += amount; }
+
+        const now = new Date();
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"];
+        const dateStr = `${now.getDate()} ${months[now.getMonth()]} في ${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}`;
+        
+        const localOpId = "op_" + Date.now() + "_" + Math.random().toString(36).substr(2, 4);
+        const newOp = { opId: localOpId, date: dateStr, type: type, amount: amount, note: note };
+
+        cust.balance = newBalance;
+        cust.time = "الآن";
+        cust.timestamp = Date.now();
+        if (!cust.ops) cust.ops = [];
+        cust.ops.push(newOp);
+        
+        amountInput.value = "";
+        noteInput.value = "";
+        saveAndRefreshUI();
+        if (navigator.onLine) syncLocalDataToFirebase();
+    }
+
+    function editCustomerName(id) {
+        const cust = customers.find(c => c.id === id);
+        if (!cust) return;
+        const newName = prompt("تعديل اسم الزبون:", cust.name);
+        if (newName && newName.trim() !== "") {
+            cust.name = newName.trim();
+            document.getElementById("active-cust-name").innerText = cust.name;
+            saveAndRefreshUI();
+            if (navigator.onLine) syncLocalDataToFirebase();
+        }
+    }
+
+    function deleteCustomer(id) {
+        if (confirm("هل أنت متأكد تماماً من حذف هذا الزبون وجميع معاملاته نهائياً؟")) {
+            customers = customers.filter(c => c.id !== id);
+            closeDetails();
+            saveAndRefreshUI();
+            if (navigator.onLine) syncLocalDataToFirebase();
+        }
+    }
+
+    function editTransaction(custId, opId) {
+        const cust = customers.find(c => c.id === custId);
+        if (!cust) return;
+        const op = cust.ops.find(o => o.opId === opId);
+        if (!op) return;
+
+        const newAmountStr = prompt("تعديل المبلغ الحالي:", op.amount);
+        if (newAmountStr === null) return; 
+        const newAmount = parseFloat(newAmountStr);
+        if (isNaN(newAmount) || newAmount <= 0) return alert("المبلغ غير صحيح!");
+
+        const newNote = prompt("تعديل وصف المعاملة :", op.note || "");
+        if (newNote === null) return;
+
+        if (op.type === 'give') {
+            cust.balance += op.amount; 
+            cust.balance -= newAmount; 
+        } else {
+            cust.balance -= op.amount; 
+            cust.balance += newAmount; 
+        }
+
+        op.amount = newAmount;
+        op.note = newNote.trim();
+        cust.timestamp = Date.now(); 
+        cust.time = "تعديل الآن";
+
+        saveAndRefreshUI();
+        if (navigator.onLine) syncLocalDataToFirebase();
+    }
+
+    function deleteTransaction(custId, opId) {
+        const cust = customers.find(c => c.id === custId);
+        if (!cust) return;
+        const op = cust.ops.find(o => o.opId === opId);
+        if (!op) return;
+
+        if (confirm("هل تريد حذف هذه المعاملة؟ سيتم خصمها من رصيد الزبون فوراً.")) {
+            if (op.type === 'give') {
+                cust.balance += op.amount; 
+            } else {
+                cust.balance -= op.amount; 
+            }
+            cust.ops = cust.ops.filter(o => o.opId !== opId);
+            cust.timestamp = Date.now();
+            cust.time = "تعديل الآن";
+
+            saveAndRefreshUI();
+            if (navigator.onLine) syncLocalDataToFirebase();
+        }
+    }
+
+    // دالة حساب وعرض إحصائيات مستخدم التطبيق الحالي
+    function showUserStats() {
+        let totalIGot = 0; // الأموال التي يطلبها التاجر من الزبناء
+        let totalIGave = 0; // الأموال التي يجب على التاجر إرجاعها للزبناء
+        
+        customers.forEach(c => {
+            if (c.balance > 0) {
+                totalIGot += c.balance;
+            } else if (c.balance < 0) {
+                totalIGave += Math.abs(c.balance);
+            }
+        });
+
+        alert(`📊 إحصائيات حسابك الحالي:\n\n💰 مجموع أموالك عند الزبناء : ${formatAmount(totalIGot)} درهم\n📉 مجموع الديون المترتبة عليك : ${formatAmount(totalIGave)} درهم\n👥 إجمالي عدد الزبناء النشطين: ${customers.length}`);
+    }
+
+    document.getElementById("search").addEventListener("input", function(e) {
+        const text = e.target.value.toLowerCase();
+        const items = document.querySelectorAll(".customer-item");
+        customers.forEach((c, index) => {
+            if (items[index]) {
+                items[index].style.display = c.name.toLowerCase().includes(text) ? "flex" : "none";
+            }
+        });
+    });
+
+    window.addEventListener('online', () => { 
+        document.getElementById("connection-indicator").className = "network-status online"; 
+        document.getElementById("connection-indicator").innerText = "متصل"; 
+        syncLocalDataToFirebase(); 
+    });
+    window.addEventListener('offline', () => { 
+        document.getElementById("connection-indicator").className = "network-status offline"; 
+        document.getElementById("connection-indicator").innerText = "أوفلاين (محلي)"; 
+    });
+
+    if (!navigator.onLine) {
+        document.getElementById("connection-indicator").className = "network-status offline";
+        document.getElementById("connection-indicator").innerText = "أوفلاين (محلي)";
+    }
+
+    window.toggleAuthMode = toggleAuthMode;
+    window.handleAuthAction = handleAuthAction;
+    window.logoutUser = logoutUser;
+    window.saveNewCustomerDirect = saveNewCustomerDirect;
+    window.openDetails = openDetails;
+    window.closeDetails = closeDetails;
+    window.saveDirectTransaction = saveDirectTransaction;
+    window.editCustomerName = editCustomerName;
+    window.deleteCustomer = deleteCustomer;
+    window.editTransaction = editTransaction;
+    window.deleteTransaction = deleteTransaction;
+    window.showUserStats = showUserStats;
+</script>
+
+</body>
+</html>
